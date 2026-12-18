@@ -28,6 +28,7 @@ const state = {
   lives: maxLives,
   keeperX: 140,
   direction: 1,
+  distanceBeforeTurn: 0,
   goals: 0,
   shots: 0,
   elapsed: 0,
@@ -329,15 +330,46 @@ function nextShot() {
   state.phase = 'aiming';
   state.elapsed = 0;
   state.shot = null;
+  state.keeperX = keeperBounds.left + Math.random() * (keeperBounds.right - keeperBounds.left);
+  state.direction = Math.random() < .5 ? -1 : 1;
+  state.distanceBeforeTurn = randomRunDistance();
+  state.walk = 0;
   resultDisplay.textContent = '';
   setShootingAvailable(true);
   updateScoreboard();
 }
 
 function restart() {
-  Object.assign(state, { lives: maxLives, goals: 0, shots: 0, keeperX: 140, direction: 1, walk: 0 });
+  Object.assign(state, { lives: maxLives, goals: 0, shots: 0 });
   nextShot();
   render();
+}
+
+// A new random run after every turn lets the keeper reverse before reaching a post.
+function randomRunDistance() {
+  return 72 + Math.random() * 240;
+}
+
+function moveKeeper(dt) {
+  let remaining = speeds[state.level - 1] * dt / 1000;
+  state.walk += remaining;
+
+  while (remaining > 0) {
+    const distanceToPost = state.direction === 1
+      ? keeperBounds.right - state.keeperX
+      : state.keeperX - keeperBounds.left;
+    const distanceToTurn = Math.min(distanceToPost, state.distanceBeforeTurn);
+    const step = Math.min(remaining, distanceToTurn);
+
+    state.keeperX += state.direction * step;
+    state.distanceBeforeTurn -= step;
+    remaining -= step;
+
+    if (step === distanceToTurn) {
+      state.direction *= -1;
+      state.distanceBeforeTurn = randomRunDistance();
+    }
+  }
 }
 
 let previousTime;
@@ -345,16 +377,7 @@ function frame(time) {
   const dt = previousTime === undefined ? 0 : Math.min(time - previousTime, 50);
   previousTime = time;
   if (state.phase === 'aiming') {
-    const distance = speeds[state.level - 1] * dt / 1000;
-    state.walk += distance;
-    state.keeperX += state.direction * distance;
-    if (state.keeperX >= keeperBounds.right) {
-      state.keeperX = 2 * keeperBounds.right - state.keeperX;
-      state.direction = -1;
-    } else if (state.keeperX <= keeperBounds.left) {
-      state.keeperX = 2 * keeperBounds.left - state.keeperX;
-      state.direction = 1;
-    }
+    moveKeeper(dt);
   } else if (state.phase === 'flight') {
     state.elapsed += dt;
     if (state.shot.saved) {
@@ -383,6 +406,6 @@ document.addEventListener('keydown', (event) => {
   if (!event.repeat) shoot(event.key === 'ArrowLeft' ? 'left' : 'right');
 });
 
-updateScoreboard();
+nextShot();
 render();
 requestAnimationFrame(frame);
