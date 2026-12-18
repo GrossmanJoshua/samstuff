@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c32">
+  <title>Field Goal Frenzy | Sam’s Stuff</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="header">
+      <a class="home" href="../">← Sam’s Stuff</a>
+      <h1>FIELD GOAL <span>FRENZY</span></h1>
+      <p>How many kicks can you make?</p>
+    </header>
+    <section class="arcade" aria-label="Field goal game">
+      <dl class="scoreboard">
+        <div><dt>POINTS</dt><dd id="score">00</dd></div>
+        <div><dt>MADE</dt><dd id="made">0 / 0</dd></div>
+        <div><dt>STREAK</dt><dd id="streak">0</dd></div>
+      </dl>
+      <div class="screen">
+        <canvas id="field" width="480" height="300" aria-label="Pixel art football stadium viewed from behind the kicker, with a moving aim dot near the goalposts.">Your browser does not support this game.</canvas>
+        <div id="result" class="result" role="status" aria-live="polite"></div>
+      </div>
+      <div class="controls">
+        <div class="instructions">
+          <p>Time your kick!</p>
+          <p>Stop the moving dot between the yellow uprights.</p>
+        </div>
+        <button id="kick" class="kick" type="button" aria-keyshortcuts="Space">KICK <span>SPACE</span></button>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>+3 points for each field goal. Each make speeds up the dot.</span>
+      <button id="reset" type="button">↻ Restart</button>
+    </footer>
+  </main>
+</body>
+</html>
