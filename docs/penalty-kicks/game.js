@@ -3,6 +3,7 @@
 const canvas = document.querySelector('#field');
 const ctx = canvas.getContext('2d');
 const levelDisplay = document.querySelector('#level');
+const livesDisplay = document.querySelector('#lives');
 const goalsDisplay = document.querySelector('#goals');
 const shotsDisplay = document.querySelector('#shots');
 const resultDisplay = document.querySelector('#result');
@@ -15,13 +16,16 @@ const goal = { left: 100, right: 380, top: 59, bottom: 151, center: 240 };
 const keeperBounds = { left: 126, right: 354 };
 const ballStart = { x: 240, y: 246 };
 const maxLevel = 10;
+const maxLives = 3;
 const speeds = [76, 108, 144, 185, 231, 285, 350, 425, 520, 650];
 const flightDuration = 540;
 const resultDuration = 1100;
+const gameOverDuration = 2300;
 
 const state = {
   phase: 'aiming',
   level: 1,
+  lives: maxLives,
   keeperX: 140,
   direction: 1,
   goals: 0,
@@ -256,6 +260,7 @@ function render() {
 
 function updateScoreboard() {
   levelDisplay.textContent = `${state.level} / ${maxLevel}`;
+  livesDisplay.textContent = state.lives;
   goalsDisplay.textContent = state.goals;
   shotsDisplay.textContent = state.shots;
   for (const [index, tile] of levelTiles.entries()) {
@@ -298,7 +303,12 @@ function showResult(title, note, good) {
 
 function finishShot() {
   if (state.shot.saved) {
-    showResult('SAVED!', 'Try again', false);
+    state.lives--;
+    if (state.lives === 0) {
+      showResult('GAME OVER!', 'Restarting at level 1…', false);
+    } else {
+      showResult('SAVED!', `${state.lives} ${state.lives === 1 ? 'life' : 'lives'} left`, false);
+    }
   } else {
     state.goals++;
     if (state.goals === maxLevel) {
@@ -325,7 +335,7 @@ function nextShot() {
 }
 
 function restart() {
-  Object.assign(state, { goals: 0, shots: 0, keeperX: 140, direction: 1, walk: 0 });
+  Object.assign(state, { lives: maxLives, goals: 0, shots: 0, keeperX: 140, direction: 1, walk: 0 });
   nextShot();
   render();
 }
@@ -354,7 +364,11 @@ function frame(time) {
     if (state.elapsed >= flightDuration) finishShot();
   } else if (state.phase === 'result') {
     state.elapsed += dt;
-    if (state.elapsed >= resultDuration) nextShot();
+    if (state.lives === 0) {
+      if (state.elapsed >= gameOverDuration) restart();
+    } else if (state.elapsed >= resultDuration) {
+      nextShot();
+    }
   }
   render();
   requestAnimationFrame(frame);

@@ -23,10 +23,11 @@ h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); line-height: 1; margin: 0; letter-sp
 h1 span { color: var(--gold); }
 .header p { margin: 8px 0 0; color: #b9cfd5; font-size: clamp(.8rem, 2.5vw, .95rem); }
 .arcade { border: 3px solid var(--border); background: var(--panel); box-shadow: 0 6px #080e1b; }
-.scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); background: #0e1d30; margin: 0; padding: 12px 7px; text-align: center; border-bottom: 3px solid var(--border); }
+.scoreboard { display: grid; grid-template-columns: repeat(4, 1fr); background: #0e1d30; margin: 0; padding: 12px 7px; text-align: center; border-bottom: 3px solid var(--border); }
 .scoreboard div + div { border-left: 2px solid #314a61; }
 .scoreboard dt { color: #a9c2cd; font-size: clamp(.65rem, 2.1vw, .8rem); font-weight: bold; letter-spacing: .12em; }
-.scoreboard dd { color: var(--gold); font-size: clamp(1.2rem, 4vw, 2rem); font-weight: bold; margin: 4px 0 0; line-height: 1; font-variant-numeric: tabular-nums; }
+.scoreboard dd { color: var(--gold); font-size: clamp(1rem, 4vw, 2rem); font-weight: bold; margin: 4px 0 0; line-height: 1; font-variant-numeric: tabular-nums; }
+#lives { color: #ffab92; }
 .screen { position: relative; background: #2e7446; }
 canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
 .result {

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c32">
   <title>Penalty Kick | Sam’s Stuff</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./game.js" defer></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script src="./game.js?v=2" defer></script>
 </head>
 <body>
   <main class="wrap">
@@ -19,6 +19,7 @@
     <section class="arcade" aria-label="Penalty kick game">
       <dl class="scoreboard">
         <div><dt>LEVEL</dt><dd id="level">1 / 10</dd></div>
+        <div><dt>LIVES</dt><dd id="lives">3</dd></div>
         <div><dt>GOALS</dt><dd id="goals">0</dd></div>
         <div><dt>SHOTS</dt><dd id="shots">0</dd></div>
       </dl>
@@ -44,7 +45,7 @@
       </div>
     </section>
     <footer class="footer">
-      <span>Score to level up. The keeper gets faster every time.</span>
+      <span>The keeper speeds up each level. Lose a life for every save. Lose all 3 and start over.</span>
       <button id="reset" type="button">↻ Restart</button>
     </footer>
   </main>
