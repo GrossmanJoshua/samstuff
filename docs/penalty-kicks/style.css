@@ -1,0 +1,78 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-monospace, 'Courier New', monospace;
+  background: #0c1828;
+  color: #f4f2e5;
+  --gold: #fbd365;
+  --border: #405e72;
+  --panel: #122439;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 50% 5%, #254754, #0c1828 75%);
+}
+.wrap { width: min(850px, calc(100% - 32px)); margin: auto; padding: 28px 0 36px; }
+.header { margin-bottom: 19px; }
+.home { display: inline-block; color: #b4cbd4; font-size: 13px; text-decoration: none; margin-bottom: 16px; }
+.home:hover { color: white; text-decoration: underline; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); line-height: 1; margin: 0; letter-spacing: -.07em; font-weight: 1000; text-shadow: 3px 3px #080e1b; }
+h1 span { color: var(--gold); }
+.header p { margin: 8px 0 0; color: #b9cfd5; font-size: clamp(.8rem, 2.5vw, .95rem); }
+.arcade { border: 3px solid var(--border); background: var(--panel); box-shadow: 0 6px #080e1b; }
+.scoreboard { display: grid; grid-template-columns: repeat(3, 1fr); background: #0e1d30; margin: 0; padding: 12px 7px; text-align: center; border-bottom: 3px solid var(--border); }
+.scoreboard div + div { border-left: 2px solid #314a61; }
+.scoreboard dt { color: #a9c2cd; font-size: clamp(.65rem, 2.1vw, .8rem); font-weight: bold; letter-spacing: .12em; }
+.scoreboard dd { color: var(--gold); font-size: clamp(1.2rem, 4vw, 2rem); font-weight: bold; margin: 4px 0 0; line-height: 1; font-variant-numeric: tabular-nums; }
+.screen { position: relative; background: #2e7446; }
+canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.result {
+  position: absolute;
+  top: 68%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 93%;
+  padding: 9px 16px;
+  background: #101e2e;
+  color: #f5eee0;
+  border: 3px solid currentColor;
+  box-shadow: 4px 4px #080e1ba0;
+  font-weight: bold;
+  font-size: clamp(.85rem, 3.6vw, 1.65rem);
+  text-align: center;
+  pointer-events: none;
+}
+.result:empty { opacity: 0; }
+.result.good { color: var(--gold); }
+.result.saved { color: #ffab92; }
+.result small { display: block; margin-top: 5px; font-size: .65em; }
+.controls { padding: 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 3px solid var(--border); }
+.instructions p { margin: 0; line-height: 1.45; font-size: clamp(.73rem, 2.5vw, .95rem); }
+.instructions p:first-child { font-weight: bold; color: var(--gold); }
+.instructions p + p { color: #b7c9d9; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+.buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; flex: none; }
+.shoot { min-width: 120px; min-height: 47px; background: var(--gold); border: 2px solid #fff1b6; box-shadow: 0 4px #ad762e; color: #152238; font-weight: 900; font-size: 1rem; padding: 7px 12px; white-space: nowrap; }
+.arrow { font-size: 1.2em; }
+.shoot:not([aria-disabled="true"]):hover { background: #ffeb9f; }
+.shoot:not([aria-disabled="true"]):active { transform: translateY(3px); box-shadow: 0 1px #ad762e; }
+.shoot[aria-disabled="true"] { opacity: .65; cursor: default; }
+.progress { padding: 0 15px 15px; }
+.levels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.levels li { padding: 6px 0; border: 1px solid #43566b; color: #a9b8c7; background: #172c40; text-align: center; font-size: .75rem; font-weight: bold; }
+.levels li[aria-current="step"] { border: 2px solid var(--gold); padding: 5px 0; color: var(--gold); }
+.levels li.complete { background: #337953; color: #f1f6d9; border-color: #7fbd83; }
+.footer { display: flex; gap: 12px; justify-content: space-between; align-items: center; color: #b4cbd4; font-size: .75rem; line-height: 1.4; margin-top: 18px; }
+#reset { background: none; color: #f4f2e5; flex: none; padding: 9px 10px; border: 1px solid #728ba5; }
+#reset:hover { background: #254754; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 20px); padding-top: 18px; }
+  .controls { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; padding: 12px; }
+  .shoot { min-width: 0; }
+  .progress { padding: 0 12px 12px; }
+}

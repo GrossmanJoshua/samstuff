@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c32">
+  <title>Penalty Kick | Sam’s Stuff</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="header">
+      <a class="home" href="../">← Sam’s Stuff</a>
+      <h1>PENALTY <span>KICK</span></h1>
+      <p>Beat the keeper. Clear all 10 levels.</p>
+    </header>
+
+    <section class="arcade" aria-label="Penalty kick game">
+      <dl class="scoreboard">
+        <div><dt>LEVEL</dt><dd id="level">1 / 10</dd></div>
+        <div><dt>GOALS</dt><dd id="goals">0</dd></div>
+        <div><dt>SHOTS</dt><dd id="shots">0</dd></div>
+      </dl>
+      <div class="screen">
+        <canvas id="field" width="480" height="300" aria-label="A pixel-art soccer stadium with a goalkeeper moving across the goal, a kicker and a ball at the penalty spot.">Your browser does not support this game.</canvas>
+        <div id="result" class="result" role="status" aria-live="polite"></div>
+      </div>
+      <div class="controls">
+        <div class="instructions">
+          <p>Shoot into the open side!</p>
+          <p>Watch the keeper and choose left or right.</p>
+        </div>
+        <div class="buttons">
+          <button id="left" class="shoot" type="button" aria-keyshortcuts="ArrowLeft"><span class="arrow">←</span> LEFT</button>
+          <button id="right" class="shoot" type="button" aria-keyshortcuts="ArrowRight">RIGHT <span class="arrow">→</span></button>
+        </div>
+      </div>
+      <div class="progress" aria-label="Levels completed">
+        <ol id="levels" class="levels">
+          <li>1</li><li>2</li><li>3</li><li>4</li><li>5</li>
+          <li>6</li><li>7</li><li>8</li><li>9</li><li>10</li>
+        </ol>
+      </div>
+    </section>
+    <footer class="footer">
+      <span>Score to level up. The keeper gets faster every time.</span>
+      <button id="reset" type="button">↻ Restart</button>
+    </footer>
+  </main>
+</body>
+</html>
