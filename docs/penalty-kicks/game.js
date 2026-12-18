@@ -15,9 +15,12 @@ const resetButton = document.querySelector('#reset');
 const goal = { left: 100, right: 380, top: 59, bottom: 151, center: 240 };
 const keeperBounds = { left: 126, right: 354 };
 const ballStart = { x: 240, y: 246 };
-const maxLevel = 10;
 const maxLives = 3;
-const speeds = [76, 108, 144, 185, 231, 285, 350, 425, 520, 650];
+const speeds = [
+  76, 108, 144, 185, 231, 285, 350, 425, 520, 650,
+  720, 790, 865, 945, 1030, 1120, 1215, 1315, 1420, 1530,
+];
+const maxLevel = speeds.length;
 const flightDuration = 540;
 const resultDuration = 1100;
 const gameOverDuration = 2300;
@@ -314,7 +317,7 @@ function finishShot() {
     state.goals++;
     if (state.goals === maxLevel) {
       state.phase = 'won';
-      showResult('YOU WIN!', `All 10 levels cleared in ${state.shots} shots`, true);
+      showResult('YOU WIN!', `All ${maxLevel} levels cleared in ${state.shots} shots`, true);
       updateScoreboard();
       return;
     }

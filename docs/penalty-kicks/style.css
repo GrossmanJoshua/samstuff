@@ -63,7 +63,7 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
 .shoot:not([aria-disabled="true"]):active { transform: translateY(3px); box-shadow: 0 1px #ad762e; }
 .shoot[aria-disabled="true"] { opacity: .65; cursor: default; }
 .progress { padding: 0 15px 15px; }
-.levels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.levels { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; }
 .levels li { padding: 6px 0; border: 1px solid #43566b; color: #a9b8c7; background: #172c40; text-align: center; font-size: .75rem; font-weight: bold; }
 .levels li[aria-current="step"] { border: 2px solid var(--gold); padding: 5px 0; color: var(--gold); }
 .levels li.complete { background: #337953; color: #f1f6d9; border-color: #7fbd83; }
@@ -76,4 +76,5 @@ button { font: inherit; cursor: pointer; touch-action: manipulation; }
   .controls { flex-direction: column; align-items: stretch; text-align: center; gap: 12px; padding: 12px; }
   .shoot { min-width: 0; }
   .progress { padding: 0 12px 12px; }
+  .levels { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
