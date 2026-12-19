@@ -5,19 +5,26 @@ const ctx = canvas.getContext('2d');
 const scoreDisplay = document.querySelector('#score');
 const madeDisplay = document.querySelector('#made');
 const streakDisplay = document.querySelector('#streak');
+const missesDisplay = document.querySelector('#misses');
 const resultDisplay = document.querySelector('#result');
 const kickButton = document.querySelector('#kick');
+const kickLabel = document.querySelector('#kick-label');
+const stepDisplay = document.querySelector('#step');
+const hintDisplay = document.querySelector('#hint');
 const resetButton = document.querySelector('#reset');
 
 const goal = { left: 166, right: 314, crossbar: 114, targetY: 82 };
-const aimBounds = { left: 78, right: 402 };
+const aimBounds = { left: 78, right: 402, top: 30, bottom: 198 };
 const ballStart = { x: 240, y: 246 };
 const flightDuration = 900;
 const resultDuration = 1250;
+const maxMisses = 3;
 const state = {
   phase: 'aiming',
   aim: 100,
   direction: 1,
+  aimY: goal.targetY,
+  verticalDirection: 1,
   made: 0,
   attempts: 0,
   streak: 0,
@@ -181,7 +188,7 @@ function drawBall(x, y, size, rotation) {
 
 function drawDot() {
   const x = Math.round(state.aim);
-  const y = goal.targetY;
+  const y = Math.round(state.aimY);
   // High-contrast pixel cursor with a white center.
   rect(ctx, x - 5, y - 8, 10, 16, '#101c2d');
   rect(ctx, x - 8, y - 5, 16, 10, '#101c2d');
@@ -193,15 +200,16 @@ function drawDot() {
 function render() {
   ctx.drawImage(scenery, 0, 0);
   drawGoal();
-  drawKicker(state.phase !== 'aiming');
+  const preparing = state.phase === 'aiming' || state.phase === 'height';
+  drawKicker(!preparing);
   drawDot();
-  if (state.phase === 'aiming') {
+  if (preparing) {
     rect(ctx, ballStart.x - 6, ballStart.y + 7, 12, 3, '#205139');
     drawBall(ballStart.x, ballStart.y, 10, -.22);
   } else if (state.phase === 'flight') {
     const t = Math.min(state.elapsed / flightDuration, 1);
     const x = ballStart.x + (state.aim - ballStart.x) * t;
-    const y = ballStart.y + (goal.targetY - ballStart.y) * t - Math.sin(Math.PI * t) * 53;
+    const y = ballStart.y + (state.aimY - ballStart.y) * t - Math.sin(Math.PI * t) * 53;
     drawBall(x, y, 10 - t * 6, t * Math.PI * 5);
   }
 }
@@ -210,10 +218,20 @@ function updateScoreboard() {
   scoreDisplay.textContent = String(state.made * 3).padStart(2, '0');
   madeDisplay.textContent = `${state.made} / ${state.attempts}`;
   streakDisplay.textContent = state.streak;
+  missesDisplay.textContent = `${state.attempts - state.made} / ${maxMisses}`;
 }
 
 function kick() {
-  if (state.phase !== 'aiming') return;
+  if (state.phase === 'aiming') {
+    state.phase = 'height';
+    state.aimY = aimBounds.top + Math.random() * (aimBounds.bottom - aimBounds.top);
+    state.verticalDirection = Math.random() < .5 ? -1 : 1;
+    stepDisplay.textContent = '2. Set your height';
+    hintDisplay.textContent = 'Kick when the dot is above the yellow crossbar.';
+    kickLabel.textContent = 'KICK';
+    return;
+  }
+  if (state.phase !== 'height') return;
   state.phase = 'flight';
   state.elapsed = 0;
   kickButton.setAttribute('aria-disabled', 'true');
@@ -221,7 +239,9 @@ function kick() {
 }
 
 function finishKick() {
-  const good = state.aim > goal.left + 4 && state.aim < goal.right - 4;
+  const betweenUprights = state.aim > goal.left + 4 && state.aim < goal.right - 4;
+  const aboveCrossbar = state.aimY < goal.crossbar;
+  const good = betweenUprights && aboveCrossbar;
   state.attempts++;
   if (good) {
     state.made++;
@@ -231,7 +251,16 @@ function finishKick() {
   }
   updateScoreboard();
   resultDisplay.className = `result ${good ? 'good' : 'missed'}`;
-  resultDisplay.textContent = good ? 'IT’S GOOD! +3' : state.aim < 240 ? 'NO GOOD! WIDE LEFT' : 'NO GOOD! WIDE RIGHT';
+  const missReason = !betweenUprights ? (state.aim < 240 ? 'WIDE LEFT' : 'WIDE RIGHT') : 'TOO LOW';
+  resultDisplay.textContent = good ? 'IT’S GOOD! +3' : `NO GOOD! ${missReason}`;
+  if (state.attempts - state.made >= maxMisses) {
+    state.phase = 'gameover';
+    resultDisplay.textContent = 'GAME OVER!';
+    stepDisplay.textContent = `Three misses — ${missReason.toLowerCase()}.`;
+    hintDisplay.textContent = 'Press Restart to play again.';
+    kickLabel.textContent = 'GAME OVER';
+    return;
+  }
   state.phase = 'result';
   state.elapsed = 0;
 }
@@ -239,7 +268,11 @@ function finishKick() {
 function nextKick() {
   state.phase = 'aiming';
   state.elapsed = 0;
+  state.aimY = goal.targetY;
   resultDisplay.textContent = '';
+  stepDisplay.textContent = '1. Set your aim';
+  hintDisplay.textContent = 'Stop the moving dot between the yellow uprights.';
+  kickLabel.textContent = 'SET AIM';
   kickButton.removeAttribute('aria-disabled');
 }
 
@@ -255,13 +288,20 @@ function frame(time) {
   const dt = previousTime === undefined ? 0 : Math.min(time - previousTime, 50);
   previousTime = time;
   if (state.phase === 'aiming') {
-    const speed = Math.min(188 + state.made * 18, 580);
+    const speed = Math.min(220 + state.made * 18, 580);
     state.aim += state.direction * speed * dt / 1000;
     if (state.aim >= aimBounds.right || state.aim <= aimBounds.left) {
       state.aim = Math.max(aimBounds.left, Math.min(aimBounds.right, state.aim));
       state.direction *= -1;
     }
-  } else {
+  } else if (state.phase === 'height') {
+    const speed = Math.min(156 + state.made * 12, 420);
+    state.aimY += state.verticalDirection * speed * dt / 1000;
+    if (state.aimY <= aimBounds.top || state.aimY >= aimBounds.bottom) {
+      state.aimY = Math.max(aimBounds.top, Math.min(aimBounds.bottom, state.aimY));
+      state.verticalDirection *= -1;
+    }
+  } else if (state.phase !== 'gameover') {
     state.elapsed += dt;
     if (state.phase === 'flight' && state.elapsed >= flightDuration) finishKick();
     else if (state.phase === 'result' && state.elapsed >= resultDuration) nextKick();
