@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c32">
   <title>Field Goal Frenzy | Sam’s Stuff</title>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script src="./game.js?v=2" defer></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./game.js?v=3" defer></script>
 </head>
 <body>
   <main class="wrap">
@@ -31,12 +31,14 @@
           <p id="step">1. Set your aim</p>
           <p id="hint">Stop the moving dot between the yellow uprights.</p>
         </div>
-        <button id="kick" class="kick" type="button" aria-keyshortcuts="Space"><strong id="kick-label">SET AIM</strong> <span>SPACE</span></button>
+        <div class="action-buttons">
+          <button id="kick" class="kick" type="button" aria-keyshortcuts="Space"><strong id="kick-label">SET AIM</strong> <span>SPACE</span></button>
+          <button id="reset" type="button">↻ Restart game</button>
+        </div>
       </div>
     </section>
     <footer class="footer">
       <span>+3 points per field goal. The dot gets faster as you score. Game over after three misses.</span>
-      <button id="reset" type="button">↻ Restart</button>
     </footer>
   </main>
 </body>

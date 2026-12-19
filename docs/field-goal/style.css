@@ -37,17 +37,21 @@ canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; 
 .instructions p:first-child { font-weight: bold; color: var(--gold); }
 .instructions p + p { color: #b7c9d9; }
 button { font: inherit; cursor: pointer; touch-action: manipulation; }
+.action-buttons { display: grid; flex: none; gap: 9px; }
 .kick { min-width: 132px; background: var(--gold); border: 2px solid #fff0b5; box-shadow: 0 4px #b77a28; color: #17213a; font-weight: 900; font-size: 1.15rem; padding: 10px 20px; line-height: 1; }
 .kick span { display: block; font-size: .6rem; margin-top: 6px; letter-spacing: .1em; }
 .kick:not([aria-disabled="true"]):hover { background: #ffeb9f; }
 .kick:not([aria-disabled="true"]):active { transform: translateY(3px); box-shadow: 0 1px #b77a28; }
 .kick[aria-disabled="true"] { opacity: .6; cursor: default; }
 .footer { display: flex; gap: 12px; justify-content: space-between; align-items: center; color: #a8c1d8; font-size: .75rem; line-height: 1.4; margin-top: 18px; }
-#reset { background: none; color: #e9eef3; flex: none; padding: 7px 10px; border: 1px solid #728ba5; }
+#reset { background: none; color: #e9eef3; padding: 8px 10px; border: 1px solid #728ba5; font-size: .75rem; }
 #reset:hover { background: #253d55; }
+#reset.play-again { color: #17213a; background: var(--gold); border: 2px solid #fff0b5; box-shadow: 0 4px #b77a28; font-size: 1rem; font-weight: 900; padding: 14px; }
+#reset.play-again:hover { background: #ffeb9f; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 @media (max-width: 500px) {
   .wrap { width: calc(100% - 20px); padding-top: 18px; }
   .controls { gap: 10px; padding: 12px 9px; }
   .kick { min-width: 105px; padding-inline: 12px; }
+  #reset.play-again { font-size: .75rem; padding: 10px; }
 }

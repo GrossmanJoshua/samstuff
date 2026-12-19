@@ -31,6 +31,70 @@ const state = {
   elapsed: 0,
 };
 
+let audioContext;
+let cheerBuffer;
+let cheerSource;
+
+function unlockAudio() {
+  // Browsers require a player interaction before sound can start.
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audioContext ??= new Audio();
+    if (audioContext.state !== 'running') audioContext.resume().catch(() => {});
+  } catch {
+    // Audio is optional if the browser cannot provide it.
+  }
+}
+
+function makeCheer(context) {
+  const duration = 1.2;
+  const sampleRate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.round(duration * sampleRate), sampleRate);
+  const samples = buffer.getChannelData(0);
+  // Filtered noise forms a stadium roar. Layer rising, wavering voices over it.
+  const voices = Array.from({ length: 10 }, () => ({
+    pitch: 180 + Math.random() * 260,
+    delay: Math.random() * .18,
+    length: .55 + Math.random() * .4,
+    phase: Math.random() * Math.PI * 2,
+  }));
+  let softNoise = 0;
+  let lowNoise = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / sampleRate;
+    const noise = Math.random() * 2 - 1;
+    softNoise += .3 * (noise - softNoise);
+    lowNoise += .025 * (noise - lowNoise);
+    let cheering = 0;
+    for (const voice of voices) {
+      const progress = (time - voice.delay) / voice.length;
+      if (progress < 0 || progress >= 1) continue;
+      const pitch = voice.pitch * (1 + .35 * Math.sin(progress * Math.PI) + .035 * Math.sin(time * 38));
+      voice.phase += 2 * Math.PI * pitch / sampleRate;
+      const voiceEnvelope = Math.sin(progress * Math.PI);
+      cheering += voiceEnvelope * (Math.sin(voice.phase) + .5 * Math.sin(voice.phase * 2) + .2 * Math.sin(voice.phase * 3));
+    }
+    const envelope = Math.min(time / .07, 1) * Math.pow(1 - time / duration, .85);
+    samples[i] = envelope * (.7 * (softNoise - lowNoise) + .035 * cheering);
+  }
+  return buffer;
+}
+
+function playCheer() {
+  if (audioContext?.state !== 'running') return;
+  cheerBuffer ??= makeCheer(audioContext);
+  const source = audioContext.createBufferSource();
+  source.buffer = cheerBuffer;
+  source.connect(audioContext.destination);
+  source.onended = () => {
+    source.disconnect();
+    if (cheerSource === source) cheerSource = null;
+  };
+  cheerSource = source;
+  source.start();
+}
+
 function rect(context, x, y, width, height, color) {
   context.fillStyle = color;
   context.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
@@ -223,6 +287,7 @@ function updateScoreboard() {
 
 function kick() {
   if (state.phase === 'aiming') {
+    unlockAudio();
     state.phase = 'height';
     state.aimY = aimBounds.top + Math.random() * (aimBounds.bottom - aimBounds.top);
     state.verticalDirection = Math.random() < .5 ? -1 : 1;
@@ -232,6 +297,7 @@ function kick() {
     return;
   }
   if (state.phase !== 'height') return;
+  unlockAudio();
   state.phase = 'flight';
   state.elapsed = 0;
   kickButton.setAttribute('aria-disabled', 'true');
@@ -246,6 +312,7 @@ function finishKick() {
   if (good) {
     state.made++;
     state.streak++;
+    playCheer();
   } else {
     state.streak = 0;
   }
@@ -257,8 +324,10 @@ function finishKick() {
     state.phase = 'gameover';
     resultDisplay.textContent = 'GAME OVER!';
     stepDisplay.textContent = `Three misses — ${missReason.toLowerCase()}.`;
-    hintDisplay.textContent = 'Press Restart to play again.';
-    kickLabel.textContent = 'GAME OVER';
+    hintDisplay.textContent = 'Restart to play again.';
+    kickButton.hidden = true;
+    resetButton.classList.add('play-again');
+    if (document.activeElement === kickButton) resetButton.focus({ preventScroll: true });
     return;
   }
   state.phase = 'result';
@@ -273,14 +342,21 @@ function nextKick() {
   stepDisplay.textContent = '1. Set your aim';
   hintDisplay.textContent = 'Stop the moving dot between the yellow uprights.';
   kickLabel.textContent = 'SET AIM';
+  kickButton.hidden = false;
+  resetButton.classList.remove('play-again');
   kickButton.removeAttribute('aria-disabled');
 }
 
 function restart() {
+  if (cheerSource) {
+    cheerSource.stop();
+    cheerSource = null;
+  }
   Object.assign(state, { aim: 100, direction: 1, made: 0, attempts: 0, streak: 0 });
   nextKick();
   updateScoreboard();
   render();
+  kickButton.focus({ preventScroll: true });
 }
 
 let previousTime;
