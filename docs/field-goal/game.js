@@ -32,8 +32,15 @@ const state = {
 };
 
 let audioContext;
-let cheerBuffer;
+let cheerLoading;
 let cheerSource;
+let cheerRequest = 0;
+
+// "Crowd Cheer" by FoolBoyMedia (CC0 1.0), trimmed and faded for the game.
+// https://freesound.org/people/FoolBoyMedia/sounds/397434/
+const cheerBytes = fetch('./crowd-cheer.mp3')
+  .then(response => response.ok ? response.arrayBuffer() : null)
+  .catch(() => null);
 
 function unlockAudio() {
   // Browsers require a player interaction before sound can start.
@@ -42,50 +49,21 @@ function unlockAudio() {
     if (!Audio) return;
     audioContext ??= new Audio();
     if (audioContext.state !== 'running') audioContext.resume().catch(() => {});
+    cheerLoading ??= cheerBytes
+      .then(bytes => bytes ? audioContext.decodeAudioData(bytes) : null)
+      .catch(() => null);
   } catch {
     // Audio is optional if the browser cannot provide it.
   }
 }
 
-function makeCheer(context) {
-  const duration = 1.2;
-  const sampleRate = context.sampleRate;
-  const buffer = context.createBuffer(1, Math.round(duration * sampleRate), sampleRate);
-  const samples = buffer.getChannelData(0);
-  // Filtered noise forms a stadium roar. Layer rising, wavering voices over it.
-  const voices = Array.from({ length: 10 }, () => ({
-    pitch: 180 + Math.random() * 260,
-    delay: Math.random() * .18,
-    length: .55 + Math.random() * .4,
-    phase: Math.random() * Math.PI * 2,
-  }));
-  let softNoise = 0;
-  let lowNoise = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const time = i / sampleRate;
-    const noise = Math.random() * 2 - 1;
-    softNoise += .3 * (noise - softNoise);
-    lowNoise += .025 * (noise - lowNoise);
-    let cheering = 0;
-    for (const voice of voices) {
-      const progress = (time - voice.delay) / voice.length;
-      if (progress < 0 || progress >= 1) continue;
-      const pitch = voice.pitch * (1 + .35 * Math.sin(progress * Math.PI) + .035 * Math.sin(time * 38));
-      voice.phase += 2 * Math.PI * pitch / sampleRate;
-      const voiceEnvelope = Math.sin(progress * Math.PI);
-      cheering += voiceEnvelope * (Math.sin(voice.phase) + .5 * Math.sin(voice.phase * 2) + .2 * Math.sin(voice.phase * 3));
-    }
-    const envelope = Math.min(time / .07, 1) * Math.pow(1 - time / duration, .85);
-    samples[i] = envelope * (.7 * (softNoise - lowNoise) + .035 * cheering);
-  }
-  return buffer;
-}
-
-function playCheer() {
-  if (audioContext?.state !== 'running') return;
-  cheerBuffer ??= makeCheer(audioContext);
+async function playCheer() {
+  const request = ++cheerRequest;
+  const buffer = await cheerLoading;
+  if (!buffer || request !== cheerRequest || state.phase !== 'result' || audioContext?.state !== 'running') return;
+  if (cheerSource) cheerSource.stop();
   const source = audioContext.createBufferSource();
-  source.buffer = cheerBuffer;
+  source.buffer = buffer;
   source.connect(audioContext.destination);
   source.onended = () => {
     source.disconnect();
@@ -348,6 +326,7 @@ function nextKick() {
 }
 
 function restart() {
+  cheerRequest++;
   if (cheerSource) {
     cheerSource.stop();
     cheerSource = null;
