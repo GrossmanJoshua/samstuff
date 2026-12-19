@@ -258,13 +258,22 @@ function drawDot() {
   rect(ctx, x - 3, y - 3, 6, 6, '#fff8df');
 }
 
-function hitUpright(x, y) {
-  // Check the ball at the goal line against the visible metal of each upright.
+function hitGoalpost(x, y) {
+  // Check the ball at the goal line against the visible metal.
   const radius = 3;
   for (const postX of [goal.left + 2, goal.right]) {
     const dx = Math.max(Math.abs(x - postX) - 2, 0);
     const dy = Math.max(33 - y, y - (goal.crossbar + 1), 0);
-    if (Math.hypot(dx, dy) <= radius) return postX;
+    if (Math.hypot(dx, dy) <= radius) {
+      const sideways = Math.sign(x - postX) || (postX < ballStart.x ? -1 : 1);
+      return { x: postX, y, sideways };
+    }
+  }
+  const barY = goal.crossbar + 2;
+  const dx = Math.max(goal.left - x, x - (goal.right + 2), 0);
+  const dy = Math.max(Math.abs(y - barY) - 2, 0);
+  if (Math.hypot(dx, dy) <= radius) {
+    return { x, y: barY, sideways: 0 };
   }
   return null;
 }
@@ -285,16 +294,15 @@ function render() {
     drawBall(x, y, 10 - t * 6, t * Math.PI * 5);
   } else if (state.phase === 'doink') {
     const t = Math.min(state.elapsed / doinkDuration, 1);
-    const direction = Math.sign(state.aim - state.hitPost) || (state.hitPost < ballStart.x ? -1 : 1);
-    const x = state.aim + direction * 52 * t;
-    const y = state.aimY - 24 * t + 85 * t * t;
-    drawBall(x, y, 4 + 3 * t, Math.PI * (5 + direction * 4 * t));
+    const { x: impactX, y: impactY, sideways } = state.hitPost;
+    const verticalBounce = sideways === 0 ? 24 : -24;
+    const x = state.aim + sideways * 52 * t;
+    const y = state.aimY + verticalBounce * t + 85 * t * t;
+    drawBall(x, y, 4 + 3 * t, Math.PI * (5 + (sideways || -1) * 4 * t));
     if (state.elapsed < 140) {
-      const postX = state.hitPost;
-      const impactY = Math.round(state.aimY);
-      rect(ctx, postX - 1, impactY - 9, 2, 4, '#fff4b1');
-      rect(ctx, postX - 9, impactY - 1, 4, 2, '#fff4b1');
-      rect(ctx, postX + 6, impactY - 1, 4, 2, '#fff4b1');
+      rect(ctx, impactX - 1, impactY - 9, 2, 4, '#fff4b1');
+      rect(ctx, impactX - 9, impactY - 1, 4, 2, '#fff4b1');
+      rect(ctx, impactX + 6, impactY - 1, 4, 2, '#fff4b1');
     }
   }
 }
@@ -321,7 +329,7 @@ function kick() {
   unlockAudio();
   state.phase = 'flight';
   state.elapsed = 0;
-  state.hitPost = hitUpright(state.aim, state.aimY);
+  state.hitPost = hitGoalpost(state.aim, state.aimY);
   kickButton.setAttribute('aria-disabled', 'true');
   resultDisplay.textContent = '';
 }
