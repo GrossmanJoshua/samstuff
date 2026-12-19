@@ -26,6 +26,8 @@ h1 span { color: var(--gold); }
 .scoreboard dt { color: #a7bfd2; font-size: clamp(.65rem, 2.1vw, .8rem); font-weight: bold; letter-spacing: .12em; }
 .scoreboard dd { color: var(--gold); font-size: clamp(1.2rem, 4vw, 2rem); font-weight: bold; margin: 3px 0 0; line-height: 1; font-variant-numeric: tabular-nums; }
 #misses { color: #ff9b91; }
+.wind { margin: 0; padding: 7px 10px; background: #182740; color: #a7bfd2; border-bottom: 2px solid #44627d; text-align: center; font-size: clamp(.7rem, 2.2vw, .9rem); font-weight: bold; letter-spacing: .07em; }
+.wind strong { color: #ff9b50; margin-left: 6px; }
 .screen { position: relative; overflow: hidden; background: #244f3b; }
 canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
 .result { position: absolute; top: 52%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 90%; padding: 9px 16px; color: #fff; background: #111c2e; border: 3px solid currentColor; box-shadow: 4px 4px #0008; font-weight: bold; font-size: clamp(.85rem, 4vw, 2rem); text-align: center; }

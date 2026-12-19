@@ -6,6 +6,7 @@ const scoreDisplay = document.querySelector('#score');
 const madeDisplay = document.querySelector('#made');
 const streakDisplay = document.querySelector('#streak');
 const missesDisplay = document.querySelector('#misses');
+const windDisplay = document.querySelector('#wind');
 const resultDisplay = document.querySelector('#result');
 const kickButton = document.querySelector('#kick');
 const kickLabel = document.querySelector('#kick-label');
@@ -20,6 +21,7 @@ const flightDuration = 900;
 const doinkDuration = 650;
 const resultDuration = 1250;
 const maxMisses = 3;
+const windDriftPerMph = 2.5;
 const state = {
   phase: 'aiming',
   aim: 100,
@@ -31,6 +33,8 @@ const state = {
   streak: 0,
   elapsed: 0,
   hitPost: null,
+  wind: { direction: 1, speed: 5 },
+  landingX: ballStart.x,
 };
 
 let audioContext;
@@ -192,6 +196,20 @@ function drawGoal() {
   rect(ctx, goal.right - 2, 33, 1, 81, '#fff1aa');
 }
 
+function drawWindFlags(time) {
+  const { direction, speed } = state.wind;
+  const length = 12 + speed * .6;
+  const droop = 9 - speed * .3;
+  for (const x of [goal.left + 2, goal.right]) {
+    const wave = Math.sin(time * (.006 + speed * .0004) + x) * 2;
+    const tipX = x + direction * length;
+    const tipY = 19 + droop + wave;
+    rect(ctx, x - 1, 16, 3, 18, '#fff1aa');
+    polygon(ctx, [[x, 16], [tipX, tipY - 3], [tipX, tipY + 7], [x, 27]], '#a84220');
+    polygon(ctx, [[x, 17], [tipX, tipY - 2], [tipX, tipY + 4], [x, 24]], '#ff8a30');
+  }
+}
+
 function drawKicker(kicking) {
   const x = kicking ? 215 : 207;
   const y = 220;
@@ -278,9 +296,10 @@ function hitGoalpost(x, y) {
   return null;
 }
 
-function render() {
+function render(time = performance.now()) {
   ctx.drawImage(scenery, 0, 0);
   drawGoal();
+  drawWindFlags(time);
   const preparing = state.phase === 'aiming' || state.phase === 'height';
   drawKicker(!preparing);
   if (preparing) {
@@ -289,14 +308,15 @@ function render() {
     drawBall(ballStart.x, ballStart.y, 10, -.22);
   } else if (state.phase === 'flight') {
     const t = Math.min(state.elapsed / flightDuration, 1);
-    const x = ballStart.x + (state.aim - ballStart.x) * t;
+    const windDrift = state.landingX - state.aim;
+    const x = ballStart.x + (state.aim - ballStart.x) * t + windDrift * t * t;
     const y = ballStart.y + (state.aimY - ballStart.y) * t - Math.sin(Math.PI * t) * 53;
     drawBall(x, y, 10 - t * 6, t * Math.PI * 5);
   } else if (state.phase === 'doink') {
     const t = Math.min(state.elapsed / doinkDuration, 1);
     const { x: impactX, y: impactY, sideways } = state.hitPost;
     const verticalBounce = sideways === 0 ? 24 : -24;
-    const x = state.aim + sideways * 52 * t;
+    const x = state.landingX + sideways * 52 * t;
     const y = state.aimY + verticalBounce * t + 85 * t * t;
     drawBall(x, y, 4 + 3 * t, Math.PI * (5 + (sideways || -1) * 4 * t));
     if (state.elapsed < 140) {
@@ -329,13 +349,14 @@ function kick() {
   unlockAudio();
   state.phase = 'flight';
   state.elapsed = 0;
-  state.hitPost = hitGoalpost(state.aim, state.aimY);
+  state.landingX = state.aim + state.wind.direction * state.wind.speed * windDriftPerMph;
+  state.hitPost = hitGoalpost(state.landingX, state.aimY);
   kickButton.setAttribute('aria-disabled', 'true');
   resultDisplay.textContent = '';
 }
 
 function finishKick() {
-  const betweenUprights = state.aim > goal.left + 4 && state.aim < goal.right - 4;
+  const betweenUprights = state.landingX > goal.left + 4 && state.landingX < goal.right - 4;
   const aboveCrossbar = state.aimY < goal.crossbar;
   const good = state.hitPost === null && betweenUprights && aboveCrossbar;
   state.attempts++;
@@ -350,7 +371,7 @@ function finishKick() {
   resultDisplay.className = `result ${good ? 'good' : 'missed'}`;
   let missReason = 'TOO LOW';
   if (state.hitPost !== null) missReason = 'DOINK';
-  else if (!betweenUprights) missReason = state.aim < ballStart.x ? 'WIDE LEFT' : 'WIDE RIGHT';
+  else if (!betweenUprights) missReason = state.landingX < ballStart.x ? 'WIDE LEFT' : 'WIDE RIGHT';
   resultDisplay.textContent = good ? 'IT’S GOOD! +3' : `NO GOOD! ${missReason}`;
   if (state.attempts - state.made >= maxMisses) {
     state.phase = 'gameover';
@@ -371,9 +392,13 @@ function nextKick() {
   state.elapsed = 0;
   state.hitPost = null;
   state.aimY = goal.targetY;
+  state.wind.direction = Math.random() < .5 ? -1 : 1;
+  state.wind.speed = 5 + Math.floor(Math.random() * 21);
+  const blowingLeft = state.wind.direction < 0;
+  windDisplay.textContent = `${state.wind.speed} MPH ${blowingLeft ? '← LEFT' : 'RIGHT →'}`;
   resultDisplay.textContent = '';
   stepDisplay.textContent = '1. Set your aim';
-  hintDisplay.textContent = 'Stop the moving dot between the yellow uprights.';
+  hintDisplay.textContent = `Aim a little ${blowingLeft ? 'right' : 'left'} to allow for wind drift.`;
   kickLabel.textContent = 'SET AIM';
   kickButton.hidden = false;
   resetButton.classList.remove('play-again');
@@ -424,7 +449,7 @@ function frame(time) {
     } else if (state.phase === 'doink' && state.elapsed >= doinkDuration) finishKick();
     else if (state.phase === 'result' && state.elapsed >= resultDuration) nextKick();
   }
-  render();
+  render(time);
   requestAnimationFrame(frame);
 }
 
@@ -436,5 +461,6 @@ document.addEventListener('keydown', (event) => {
   if (!event.repeat) kick();
 });
 
+nextKick();
 render();
 requestAnimationFrame(frame);

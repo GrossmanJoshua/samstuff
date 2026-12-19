@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c32">
   <title>Field Goal Frenzy | Sam’s Stuff</title>
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script src="./game.js?v=6" defer></script>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script src="./game.js?v=7" defer></script>
 </head>
 <body>
   <main class="wrap">
@@ -22,14 +22,15 @@
         <div><dt>STREAK</dt><dd id="streak">0</dd></div>
         <div><dt>MISSES</dt><dd id="misses">0 / 3</dd></div>
       </dl>
+      <p class="wind" aria-live="polite">WIND <strong id="wind"></strong></p>
       <div class="screen">
-        <canvas id="field" width="480" height="300" aria-label="Pixel art football stadium viewed from behind the kicker, with a moving aim dot near the goalposts.">Your browser does not support this game.</canvas>
+        <canvas id="field" width="480" height="300" aria-label="Pixel art football stadium viewed from behind the kicker, with orange wind flags on the goalposts and a moving aim dot.">Your browser does not support this game.</canvas>
         <div id="result" class="result" role="status" aria-live="polite"></div>
       </div>
       <div class="controls">
         <div class="instructions" aria-live="polite">
           <p id="step">1. Set your aim</p>
-          <p id="hint">Stop the moving dot between the yellow uprights.</p>
+          <p id="hint">Aim against the wind to send the ball between the yellow uprights.</p>
         </div>
         <div class="action-buttons">
           <button id="kick" class="kick" type="button" aria-keyshortcuts="Space"><strong id="kick-label">SET AIM</strong> <span>SPACE</span></button>
