@@ -17,6 +17,7 @@ const goal = { left: 166, right: 314, crossbar: 114, targetY: 82 };
 const aimBounds = { left: 78, right: 402, top: 30, bottom: 198 };
 const ballStart = { x: 240, y: 246 };
 const flightDuration = 900;
+const doinkDuration = 650;
 const resultDuration = 1250;
 const maxMisses = 3;
 const state = {
@@ -29,6 +30,7 @@ const state = {
   attempts: 0,
   streak: 0,
   elapsed: 0,
+  hitPost: null,
 };
 
 let audioContext;
@@ -71,6 +73,23 @@ async function playCheer() {
   };
   cheerSource = source;
   source.start();
+}
+
+function playDoink() {
+  if (audioContext?.state !== 'running') return;
+  const now = audioContext.currentTime;
+  // Two short ringing tones give the impact a metallic sound.
+  for (const frequency of [540, 1280]) {
+    const tone = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(.12, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + .23);
+    tone.connect(gain);
+    gain.connect(audioContext.destination);
+    tone.start(now);
+    tone.stop(now + .23);
+  }
 }
 
 function rect(context, x, y, width, height, color) {
@@ -239,13 +258,24 @@ function drawDot() {
   rect(ctx, x - 3, y - 3, 6, 6, '#fff8df');
 }
 
+function hitUpright(x, y) {
+  // Check the ball at the goal line against the visible metal of each upright.
+  const radius = 3;
+  for (const postX of [goal.left + 2, goal.right]) {
+    const dx = Math.max(Math.abs(x - postX) - 2, 0);
+    const dy = Math.max(33 - y, y - (goal.crossbar + 1), 0);
+    if (Math.hypot(dx, dy) <= radius) return postX;
+  }
+  return null;
+}
+
 function render() {
   ctx.drawImage(scenery, 0, 0);
   drawGoal();
   const preparing = state.phase === 'aiming' || state.phase === 'height';
   drawKicker(!preparing);
-  drawDot();
   if (preparing) {
+    drawDot();
     rect(ctx, ballStart.x - 6, ballStart.y + 7, 12, 3, '#205139');
     drawBall(ballStart.x, ballStart.y, 10, -.22);
   } else if (state.phase === 'flight') {
@@ -253,6 +283,19 @@ function render() {
     const x = ballStart.x + (state.aim - ballStart.x) * t;
     const y = ballStart.y + (state.aimY - ballStart.y) * t - Math.sin(Math.PI * t) * 53;
     drawBall(x, y, 10 - t * 6, t * Math.PI * 5);
+  } else if (state.phase === 'doink') {
+    const t = Math.min(state.elapsed / doinkDuration, 1);
+    const direction = Math.sign(state.aim - state.hitPost) || (state.hitPost < ballStart.x ? -1 : 1);
+    const x = state.aim + direction * 52 * t;
+    const y = state.aimY - 24 * t + 85 * t * t;
+    drawBall(x, y, 4 + 3 * t, Math.PI * (5 + direction * 4 * t));
+    if (state.elapsed < 140) {
+      const postX = state.hitPost;
+      const impactY = Math.round(state.aimY);
+      rect(ctx, postX - 1, impactY - 9, 2, 4, '#fff4b1');
+      rect(ctx, postX - 9, impactY - 1, 4, 2, '#fff4b1');
+      rect(ctx, postX + 6, impactY - 1, 4, 2, '#fff4b1');
+    }
   }
 }
 
@@ -278,6 +321,7 @@ function kick() {
   unlockAudio();
   state.phase = 'flight';
   state.elapsed = 0;
+  state.hitPost = hitUpright(state.aim, state.aimY);
   kickButton.setAttribute('aria-disabled', 'true');
   resultDisplay.textContent = '';
 }
@@ -285,7 +329,7 @@ function kick() {
 function finishKick() {
   const betweenUprights = state.aim > goal.left + 4 && state.aim < goal.right - 4;
   const aboveCrossbar = state.aimY < goal.crossbar;
-  const good = betweenUprights && aboveCrossbar;
+  const good = state.hitPost === null && betweenUprights && aboveCrossbar;
   state.attempts++;
   if (good) {
     state.made++;
@@ -296,7 +340,9 @@ function finishKick() {
   }
   updateScoreboard();
   resultDisplay.className = `result ${good ? 'good' : 'missed'}`;
-  const missReason = !betweenUprights ? (state.aim < 240 ? 'WIDE LEFT' : 'WIDE RIGHT') : 'TOO LOW';
+  let missReason = 'TOO LOW';
+  if (state.hitPost !== null) missReason = 'DOINK';
+  else if (!betweenUprights) missReason = state.aim < ballStart.x ? 'WIDE LEFT' : 'WIDE RIGHT';
   resultDisplay.textContent = good ? 'IT’S GOOD! +3' : `NO GOOD! ${missReason}`;
   if (state.attempts - state.made >= maxMisses) {
     state.phase = 'gameover';
@@ -315,6 +361,7 @@ function finishKick() {
 function nextKick() {
   state.phase = 'aiming';
   state.elapsed = 0;
+  state.hitPost = null;
   state.aimY = goal.targetY;
   resultDisplay.textContent = '';
   stepDisplay.textContent = '1. Set your aim';
@@ -358,7 +405,15 @@ function frame(time) {
     }
   } else if (state.phase !== 'gameover') {
     state.elapsed += dt;
-    if (state.phase === 'flight' && state.elapsed >= flightDuration) finishKick();
+    if (state.phase === 'flight' && state.elapsed >= flightDuration) {
+      if (state.hitPost === null) {
+        finishKick();
+      } else {
+        state.phase = 'doink';
+        state.elapsed -= flightDuration;
+        playDoink();
+      }
+    } else if (state.phase === 'doink' && state.elapsed >= doinkDuration) finishKick();
     else if (state.phase === 'result' && state.elapsed >= resultDuration) nextKick();
   }
   render();
